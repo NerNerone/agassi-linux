@@ -6,14 +6,18 @@ Work in progress: mainline Linux on the Huawei MediaPad T3 10 (AGS-L09, `huawei-
 
 | Item | State |
 |---|---|
-| lk2nd (loaded with `fastboot boot`) | works |
-| Linux 7.1.3 (`msm89x7-mainline`, tag `v7.1.3-r1`) | boots |
+| lk2nd flashed to `boot` | works |
+| Linux 7.1.3 (`msm89x7-mainline`, tag `v7.1.3-r1`), loaded with `fastboot boot` | boots |
 | Screen (framebuffer inherited from lk2nd) | works |
 | eMMC | detected, all partitions listed |
-| USB gadget | not working yet |
-| Touch, Wi-Fi, GPU, audio, battery | not tested |
+| USB gadget (serial shell and network) | works |
+| Touchscreen | events received (the driver logs errors at probe) |
+| Battery / charger (SMB1360) | reports charge and status |
+| Reboot to bootloader (`reboot-bootloader`) | works with lk2nd flashed |
+| kexec | does not work: the new kernel stops before its first log line |
+| Wi-Fi, GPU, native display driver, audio | not tested |
 
-Tested only from RAM: nothing here has been flashed. Flashing needs a third-party unlocked bootloader, which this repo does not ship.
+Flashing needs a third-party unlocked bootloader, which this repo does not ship. With it, the stock Android no longer boots: back up every partition first.
 
 ## Build
 
@@ -31,12 +35,15 @@ Tested with lk2nd commit `de1b35f4` and kernel commit `50f9719b`.
 
 ## Try it
 
-From the unlocked bootloader's fastboot mode:
+From the unlocked bootloader's fastboot mode (Volume Down + Power while plugging USB), after backing up `boot`:
 
 ```sh
-fastboot boot lk2nd/build-lk2nd-msm8952/lk2nd.img
-fastboot boot boot-test.img
+fastboot flash boot lk2nd/build-lk2nd-msm8952/lk2nd.img
+fastboot reboot                 # comes back in lk2nd
+fastboot boot boot-test.img     # runs from RAM
 ```
+
+A root shell is then on `/dev/ttyACM0`, and the tablet is `172.16.42.1` on the USB network. Run `reboot-bootloader` to get back to lk2nd.
 
 ## Note on kernel size
 

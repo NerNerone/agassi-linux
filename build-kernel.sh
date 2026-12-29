@@ -19,7 +19,8 @@ size=$(od -An -td8 -j16 -N8 arch/arm64/boot/Image | tr -d ' ')
 echo "kernel image_size: $size (max $((0x3380000)))"
 [ "$size" -le $((0x3380000)) ] || { echo "ERROR: kernel too big for lk2nd load addresses"; exit 1; }
 R="$W/initramfs"; rm -rf "$R"; mkdir -p "$R/bin"
-cp "$BUSYBOX" "$R/bin/busybox"; install -m755 "$W/init" "$R/init"
+cp "$BUSYBOX" "$R/bin/busybox"; install -m755 "$KEXEC" "$R/bin/kexec"; install -m755 "$W/init" "$R/init"
+"$STATIC_CC" -static -Os -s "$W/reboot-bootloader.c" -o "$R/bin/reboot-bootloader"
 (cd "$R" && find . | cpio -o -H newc --owner=0:0 | gzip -9) > "$W/initramfs.gz"
 cat arch/arm64/boot/Image.gz arch/arm64/boot/dts/qcom/msm8917-huawei-agassi.dtb > "$W/Image.gz-dtb"
 mkbootimg --kernel "$W/Image.gz-dtb" --ramdisk "$W/initramfs.gz" --base 0x80000000 --pagesize 2048 \
