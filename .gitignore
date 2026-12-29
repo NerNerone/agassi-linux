@@ -1,0 +1,7 @@
+*.img
+*.gz
+*.log
+/linux-msm89x7/
+/lk2nd/
+/initramfs/
+Image.gz-dtb

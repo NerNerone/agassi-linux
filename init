@@ -1,0 +1,15 @@
+#!/bin/busybox sh
+# first boot only: screen console plus a root shell on USB serial
+/bin/busybox mkdir -p /proc /sys /dev /config /sbin /usr/bin /usr/sbin
+/bin/busybox --install -s
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev
+mount -t configfs cfg /config
+g=/config/usb_gadget/g
+mkdir -p $g/strings/0x409 $g/configs/c.1 $g/functions/acm.0
+echo 0x1d6b > $g/idVendor; echo 0x0104 > $g/idProduct
+echo agassi > $g/strings/0x409/product
+ln -s $g/functions/acm.0 $g/configs/c.1/
+sleep 2
+ls /sys/class/udc > $g/UDC
+echo "=== agassi initramfs: $(uname -r), udc=$(cat $g/UDC) ===" > /dev/console
+while true; do [ -c /dev/ttyGS0 ] && setsid sh -c 'exec sh </dev/ttyGS0 >/dev/ttyGS0 2>&1'; sleep 2; done
