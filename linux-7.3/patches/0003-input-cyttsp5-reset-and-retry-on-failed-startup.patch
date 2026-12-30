@@ -1,0 +1,29 @@
+diff --git a/drivers/input/touchscreen/cyttsp5.c b/drivers/input/touchscreen/cyttsp5.c
+index 3fc4c953048f..366532f2fc56 100644
+--- a/drivers/input/touchscreen/cyttsp5.c
++++ b/drivers/input/touchscreen/cyttsp5.c
+@@ -968,6 +968,24 @@ static struct cyttsp5 *cyttsp5_probe(struct device *dev, int irq, const char *na
+ 	}
+ 
+ 	error = cyttsp5_startup(ts);
++	/* On some boots the controller stays mute: hold it in reset and retry. */
++	for (i = 0; error && i < 3; i++) {
++		dev_warn(dev, "startup failed (%d), resetting\n", error);
++		disable_irq(irq);
++		gpiod_set_value_cansleep(ts->reset_gpio, 1);
++		regulator_bulk_disable(ARRAY_SIZE(ts->supplies), ts->supplies);
++		msleep(200);
++		error = regulator_bulk_enable(ARRAY_SIZE(ts->supplies), ts->supplies);
++		if (error) {
++			enable_irq(irq);
++			return ERR_PTR(error);
++		}
++		msleep(20);
++		gpiod_set_value_cansleep(ts->reset_gpio, 0);
++		msleep(100);
++		enable_irq(irq);
++		error = cyttsp5_startup(ts);
++	}
+ 	if (error) {
+ 		dev_err(ts->dev, "Fail initial startup r=%d\n", error);
+ 		return ERR_PTR(error);

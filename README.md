@@ -2,6 +2,8 @@
 
 Work in progress: mainline Linux on the Huawei MediaPad T3 10 (AGS-L09, `huawei-agassi`, Snapdragon 425 / MSM8917).
 
+Newer work, on Linux 7.3: see [linux-7.3/](linux-7.3/). The table below is from 7.1.
+
 ## Status
 
 | Item | State |

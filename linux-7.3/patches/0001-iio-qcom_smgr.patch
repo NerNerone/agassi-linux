@@ -1,0 +1,41 @@
+diff --git a/drivers/iio/common/qcom_smgr/qcom_smgr.c b/drivers/iio/common/qcom_smgr/qcom_smgr.c
+index 3c8f9c1b0010..9752a3db9310 100644
+--- a/drivers/iio/common/qcom_smgr/qcom_smgr.c
++++ b/drivers/iio/common/qcom_smgr/qcom_smgr.c
+@@ -238,7 +238,11 @@ static int qcom_smgr_request_buffering(struct qcom_smgr *smgr,
+ 		 * report rate such that every report contains only 1 sample.
+ 		 * This gives us the lowest latency.
+ 		 */
+-		if (sensor->data_types[0].native_sample_rates)
++		/* What sampling_frequency asked for, else the fastest. */
++		sample_rate = min_t(u16, sensor->data_types[0].cur_sample_rate,
++				    sensor->data_types[0].max_sample_rate);
++
++		if (!sample_rate && sensor->data_types[0].native_sample_rates)
+ 			sample_rate = sensor->data_types[0].native_sample_rates
+ 					[sensor->data_types[0]
+ 						 .native_sample_rate_count - 1];
+@@ -298,8 +302,9 @@ static int qcom_smgr_request_buffering(struct qcom_smgr *smgr,
+ 		return -EREMOTEIO;
+ 	}
+ 
+-	/* Keep track of requested sample rate */
+-	sensor->data_types[0].cur_sample_rate = sample_rate;
++	/* Keep track of requested sample rate, also while disabled. */
++	if (enable)
++		sensor->data_types[0].cur_sample_rate = sample_rate;
+ 
+ 	return 0;
+ }
+@@ -570,6 +575,11 @@ static void qcom_smgr_remove(struct qrtr_device *qdev)
+ }
+ 
+ static const struct qrtr_device_id qcom_smgr_qrtr_match[] = {
++	/* older ADSPs (MSM8917): version 0, instance 1 */
++	{
++		.service = SNS_SMGR_QMI_SVC_ID,
++		.instance = QRTR_INSTANCE(0, 1)
++	},
+ 	{
+ 		.service = SNS_SMGR_QMI_SVC_ID,
+ 		.instance = QRTR_INSTANCE(SNS_SMGR_QMI_SVC_V1,
